@@ -1,8 +1,8 @@
 Held-out set: 10 days x 300 = 3000 labelled invoices (synthetic)
 
-v1: accuracy 92.60%  95% CI 91.61%-93.48%  (0.42 ms/invoice)
+v1: accuracy 92.60%  95% CI 91.61%-93.48%  (0.30 ms/invoice)
     wrong/day 22.2  flagged/day 25.9  caught 219/222 (99%)  audit of unflagged: 0 errors in 200
-v2: accuracy 99.73%  95% CI 99.47%-99.86%  (0.30 ms/invoice)
+v2: accuracy 99.73%  95% CI 99.47%-99.86%  (0.28 ms/invoice)
     wrong/day 0.8  flagged/day 2.6  caught 7/8 (88%)  audit of unflagged: 0 errors in 200
 
 Threshold sweep (v1): flags per day vs share of errors caught

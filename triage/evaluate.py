@@ -1,12 +1,3 @@
-"""Evaluate both matcher versions and the triage step.
-
-Tuning days (1-7) were used to pick weights and the threshold.
-Held-out days (101-110) were never looked at while tuning: all reported
-numbers come from them.
-
-Run:  python -m triage.evaluate
-Exit code 1 if the new version fails the release gate (for CI).
-"""
 from __future__ import annotations
 
 import json
@@ -22,13 +13,12 @@ from .flagger import THRESHOLD, flag_matches, triage_summary
 from .matchers import MATCHERS
 
 TUNE_DAYS = list(range(1, 8))
-HOLDOUT_DAYS = list(range(101, 111))   # 10 days x 300 = 3,000 invoices
+HOLDOUT_DAYS = list(range(101, 111))
 TARGET = 0.99
-AUDIT_PER_DAY = 20                     # random unflagged invoices a human spot-checks
+AUDIT_PER_DAY = 20
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """95% confidence interval for a proportion (Wilson score)."""
     if n == 0:
         return 0.0, 1.0
     p = k / n
@@ -39,7 +29,6 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def mcnemar_exact(b: int, c: int) -> float:
-    """Two-sided exact McNemar p-value: is the change in errors real or luck?"""
     n = b + c
     if n == 0:
         return 1.0
@@ -103,8 +92,8 @@ def threshold_sweep(rows: list[dict], days: int) -> list[dict]:
 def main() -> int:
     res = {v: run_version(v, HOLDOUT_DAYS) for v in MATCHERS}
     old, new = res["v1"], res["v2"]
-    b = sum(o["ok"] and not w["ok"] for o, w in zip(old["rows"], new["rows"]))   # v2 broke
-    c = sum(not o["ok"] and w["ok"] for o, w in zip(old["rows"], new["rows"]))   # v2 fixed
+    b = sum(o["ok"] and not w["ok"] for o, w in zip(old["rows"], new["rows"]))
+    c = sum(not o["ok"] and w["ok"] for o, w in zip(old["rows"], new["rows"]))
     worse_slices = [t for t, s in new["slices"].items()
                     if t in old["slices"] and s["accuracy"] < old["slices"][t]["accuracy"] - 0.01]
     gate = {
@@ -114,8 +103,6 @@ def main() -> int:
         "no_slice_regression": not worse_slices,
         "worse_slices": worse_slices,
         "mcnemar": {"v2_broke": b, "v2_fixed": c, "p_value": mcnemar_exact(b, c)},
-        # Rule of three: with zero errors in n invoices, the 95% upper bound
-        # on the error rate is about 3/n, so n >= 300 is needed just to show 99%.
         "min_n_zero_errors": 300,
     }
     gate["pass"] = gate["meets_target"] and gate["no_slice_regression"] and gate["mcnemar"]["p_value"] < 0.05

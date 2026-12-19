@@ -1,10 +1,3 @@
-"""Two versions of the invoice-to-PO matching agent.
-
-These are deterministic stand-ins for the agent, so the demo runs offline in
-seconds. Both return the same JSON-like record an LLM agent would be forced to
-return with a schema: the chosen PO, a score, the runner-up, and evidence.
-The triage and testing code does not care how the match was made.
-"""
 from __future__ import annotations
 
 import re
@@ -44,14 +37,12 @@ def vendor_score(invoice_name: str, po_vendor: str) -> float:
     if a == b:
         return 1.0
     aw, bw = a.split(), b.split()
-    # "Acme Pac" style abbreviation: first word equal, second a prefix.
     if len(aw) >= 2 and len(bw) >= 2 and aw[0] == bw[0] and bw[1].startswith(aw[1][:3]):
         return 0.95
     return _sim(a, b)
 
 
 def ref_distance_one(ref: str, po_id: str) -> bool:
-    """True when ref is po_id with one wrong digit or two swapped digits."""
     if len(ref) != len(po_id) or ref == po_id:
         return False
     diff = [i for i, (x, y) in enumerate(zip(ref, po_id)) if x != y]
@@ -63,10 +54,7 @@ def ref_distance_one(ref: str, po_id: str) -> bool:
     return False
 
 
-# ---------------------------------------------------------------- version 1
-
 def match_v1(invoices: list[Invoice], pos: list[PO]) -> list[Match]:
-    """Today's agent: exact PO number if present, else vendor + amount + date."""
     by_id = {p.po_id: p for p in pos}
     out = []
     for inv in invoices:
@@ -85,8 +73,6 @@ def match_v1(invoices: list[Invoice], pos: list[PO]) -> list[Match]:
     return out
 
 
-# ---------------------------------------------------------------- version 2
-
 def _score_v2(inv: Invoice, p: PO) -> float:
     v = vendor_score(inv.vendor_text, p.vendor)
     item = 1.0 if inv.item == p.item else 0.0
@@ -100,9 +86,6 @@ def _score_v2(inv: Invoice, p: PO) -> float:
 
 
 def match_v2(invoices: list[Invoice], pos: list[PO]) -> list[Match]:
-    """Next version: normalised vendors, near-miss PO numbers, unit price for
-    partial shipments, a date window for monthly repeat orders, and each PO
-    used at most once per day (confident matches claim their PO first)."""
     by_id = {p.po_id: p for p in pos}
     ranked: dict[str, list[tuple[float, str]]] = {}
     for inv in invoices:

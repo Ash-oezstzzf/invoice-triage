@@ -1,5 +1,3 @@
-// Records report.html as a ~1:50 walkthrough video (webm) with Playwright.
-// Usage: node record-video.mjs   (uses Playwright from ../pinwall/node_modules and the installed Edge)
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -19,7 +17,6 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 await page.goto(pathToFileURL(path.join(here, 'report.html')).href);
-// Plain page: scroll down in steps, pausing so each part can be read (~1:50 total).
 const height = await page.evaluate(() => document.body.scrollHeight - innerHeight);
 const steps = 9;
 await page.waitForTimeout(12000);

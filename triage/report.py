@@ -1,8 +1,3 @@
-"""Build report.html (plain notes page) from results.json and run-output.txt.
-
-    python -m triage.evaluate > run-output.txt
-    python -m triage.report
-"""
 from __future__ import annotations
 
 import html
@@ -21,7 +16,6 @@ def pct(x: float, d: int = 1) -> str:
 
 
 def example_case() -> dict:
-    """A real wrong match from held-out day 101 that the checks flagged."""
     pos, invs = make_day(101)
     ms = match_v1(invs, pos)
     flags = flag_matches(invs, pos, ms)

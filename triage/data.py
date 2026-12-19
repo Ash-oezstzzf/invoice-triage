@@ -1,11 +1,3 @@
-"""Synthetic invoices and purchase orders (POs) with known right answers.
-
-Everything here is made up, so the demo uses no real company data.
-Each invoice comes from one true PO. Noise makes matching hard the way
-real invoices are: vendor name variants, missing or mistyped PO numbers,
-partial shipments, rounding, price rises, late invoices, and suppliers that send the same order every
-month for the same amount.
-"""
 from __future__ import annotations
 
 import random
@@ -40,14 +32,14 @@ class PO:
 @dataclass(frozen=True)
 class Invoice:
     inv_id: str
-    vendor_text: str      # how the vendor wrote its own name
-    po_ref: str | None    # PO number on the invoice; may be missing or mistyped
+    vendor_text: str
+    po_ref: str | None
     item: str
     qty: int
     amount: float
     inv_date: date
-    true_po: str          # right answer, used only for scoring
-    tags: tuple[str, ...] # what noise was applied (for slice reports)
+    true_po: str
+    tags: tuple[str, ...]
 
 
 def _vendor_variant(rng: random.Random, base: str) -> str:
@@ -66,15 +58,14 @@ def _typo(rng: random.Random, ref: str) -> str:
     digits = list(ref[3:])
     i = rng.randrange(len(digits) - 1)
     if rng.random() < 0.5:
-        digits[i], digits[i + 1] = digits[i + 1], digits[i]   # swapped digits
+        digits[i], digits[i + 1] = digits[i + 1], digits[i]
     else:
-        digits[i] = str((int(digits[i]) + 1) % 10)             # one wrong digit
+        digits[i] = str((int(digits[i]) + 1) % 10)
     out = "PO-" + "".join(digits)
     return out if out != ref else "PO-" + "".join(reversed(digits))
 
 
 def make_day(seed: int, n_invoices: int = 300) -> tuple[list[PO], list[Invoice]]:
-    """One working day: the open POs and the invoices that arrive."""
     rng = random.Random(seed)
     start = date(2026, 11, 1) + timedelta(days=seed % 28)
     suppliers = rng.sample(SUPPLIER_BASES, 14)
@@ -88,13 +79,11 @@ def make_day(seed: int, n_invoices: int = 300) -> tuple[list[PO], list[Invoice]]
         pos.append(po)
         return po
 
-    # Recurring orders: same vendor, item, qty and price, one PO per month.
     for vendor in suppliers[:6]:
         item = rng.choice(ITEMS)
         qty, price = rng.choice([100, 200, 250, 500]), rng.choice([12.5, 18.0, 22.4, 40.0])
         for k in range(3):
             new_po(vendor, item, qty, price, start - timedelta(days=30 * (2 - k) + rng.randint(0, 3)))
-    # One-off orders.
     while len(pos) < int(n_invoices * 1.4):
         vendor = rng.choice(suppliers)
         new_po(vendor, rng.choice(ITEMS), rng.randint(20, 900),
@@ -121,11 +110,11 @@ def make_day(seed: int, n_invoices: int = 300) -> tuple[list[PO], list[Invoice]]
         if rng.random() < 0.20:
             amount = round(amount * (1 + rng.uniform(-0.004, 0.004)), 2)
             tags.append("rounding")
-        if rng.random() < 0.05:   # supplier raised its price after the PO (legitimate)
+        if rng.random() < 0.05:
             amount = round(amount * rng.uniform(1.02, 1.06), 2)
             tags.append("price_change")
         days_after = rng.randint(2, 25)
-        if rng.random() < 0.05:   # invoice arrives late
+        if rng.random() < 0.05:
             days_after = rng.randint(30, 50)
             tags.append("late")
         invoices.append(Invoice(
