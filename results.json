@@ -1,0 +1,188 @@
+{
+  "versions": {
+    "v1": {
+      "version": "v1",
+      "n": 3000,
+      "correct": 2778,
+      "accuracy": 0.926,
+      "ci95": [
+        0.91607799129223,
+        0.9348323896013565
+      ],
+      "ms_per_invoice": 0.41818773332245956,
+      "slices": {
+        "clean": {
+          "correct": 594,
+          "n": 594,
+          "accuracy": 1.0
+        },
+        "late": {
+          "correct": 142,
+          "n": 153,
+          "accuracy": 0.9281045751633987
+        },
+        "partial": {
+          "correct": 173,
+          "n": 308,
+          "accuracy": 0.5616883116883117
+        },
+        "price_change": {
+          "correct": 124,
+          "n": 151,
+          "accuracy": 0.8211920529801324
+        },
+        "recurring": {
+          "correct": 1215,
+          "n": 1308,
+          "accuracy": 0.9288990825688074
+        },
+        "ref_missing": {
+          "correct": 908,
+          "n": 1028,
+          "accuracy": 0.8832684824902723
+        },
+        "ref_typo": {
+          "correct": 239,
+          "n": 341,
+          "accuracy": 0.7008797653958945
+        },
+        "rounding": {
+          "correct": 554,
+          "n": 612,
+          "accuracy": 0.9052287581699346
+        }
+      },
+      "triage": {
+        "invoices": 3000,
+        "wrong": 222,
+        "flagged": 259,
+        "caught": 219,
+        "missed": 3,
+        "false_alarms": 40,
+        "recall": 0.9864864864864865,
+        "flagged_per_day": 25.9,
+        "wrong_per_day": 22.2
+      },
+      "audit": {
+        "checked": 200,
+        "errors_found": 0
+      }
+    },
+    "v2": {
+      "version": "v2",
+      "n": 3000,
+      "correct": 2992,
+      "accuracy": 0.9973333333333333,
+      "ci95": [
+        0.9947464402564673,
+        0.9986481515222737
+      ],
+      "ms_per_invoice": 0.29748180000266683,
+      "slices": {
+        "clean": {
+          "correct": 594,
+          "n": 594,
+          "accuracy": 1.0
+        },
+        "late": {
+          "correct": 151,
+          "n": 153,
+          "accuracy": 0.9869281045751634
+        },
+        "partial": {
+          "correct": 307,
+          "n": 308,
+          "accuracy": 0.9967532467532467
+        },
+        "price_change": {
+          "correct": 148,
+          "n": 151,
+          "accuracy": 0.9801324503311258
+        },
+        "recurring": {
+          "correct": 1301,
+          "n": 1308,
+          "accuracy": 0.9946483180428135
+        },
+        "ref_missing": {
+          "correct": 1024,
+          "n": 1028,
+          "accuracy": 0.9961089494163424
+        },
+        "ref_typo": {
+          "correct": 337,
+          "n": 341,
+          "accuracy": 0.9882697947214076
+        },
+        "rounding": {
+          "correct": 607,
+          "n": 612,
+          "accuracy": 0.9918300653594772
+        }
+      },
+      "triage": {
+        "invoices": 3000,
+        "wrong": 8,
+        "flagged": 26,
+        "caught": 7,
+        "missed": 1,
+        "false_alarms": 19,
+        "recall": 0.875,
+        "flagged_per_day": 2.6,
+        "wrong_per_day": 0.8
+      },
+      "audit": {
+        "checked": 200,
+        "errors_found": 0
+      }
+    }
+  },
+  "gate": {
+    "target": 0.99,
+    "lower_bound": 0.9947464402564673,
+    "meets_target": true,
+    "no_slice_regression": true,
+    "worse_slices": [],
+    "mcnemar": {
+      "v2_broke": 3,
+      "v2_fixed": 217,
+      "p_value": 2.1066522386411906e-60
+    },
+    "min_n_zero_errors": 300,
+    "pass": true
+  },
+  "sweep": [
+    {
+      "threshold": 1.0,
+      "flagged_per_day": 81.9,
+      "recall": 1.0
+    },
+    {
+      "threshold": 1.5,
+      "flagged_per_day": 65.2,
+      "recall": 1.0
+    },
+    {
+      "threshold": 2.0,
+      "flagged_per_day": 41.8,
+      "recall": 1.0
+    },
+    {
+      "threshold": 3.0,
+      "flagged_per_day": 25.9,
+      "recall": 0.9864864864864865
+    },
+    {
+      "threshold": 4.0,
+      "flagged_per_day": 22.4,
+      "recall": 0.9774774774774775
+    },
+    {
+      "threshold": 5.0,
+      "flagged_per_day": 21.5,
+      "recall": 0.963963963963964
+    }
+  ],
+  "holdout_days": 10,
+  "threshold": 3.0
+}

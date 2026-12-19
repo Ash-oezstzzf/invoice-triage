@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>invoice-triage notes</title>
+<style>
+body { margin:0; background:#fff; color:#222; font:17px/1.55 -apple-system, "Segoe UI", Arial, sans-serif; }
+main { max-width:860px; margin:0 auto; padding:28px 32px 80px; }
+h1 { font-size:26px; margin:8px 0 4px; }
+h2 { font-size:20px; margin:34px 0 8px; padding-bottom:4px; border-bottom:1px solid #ddd; }
+p, li { margin:6px 0; }
+pre { background:#f6f8fa; border:1px solid #e1e4e8; padding:10px 14px; font:14px/1.45 Consolas, monospace; overflow:auto; }
+code { background:#f6f8fa; padding:1px 4px; font:14px Consolas, monospace; }
+.small { color:#666; font-size:14px; }
+</style></head><body><main>
+
+<h1>invoice-triage</h1>
+<p class="small">My answer to the ThreeArrow AI Engineer exercise, with code. Ashwin S · github.com/Ash-oezstzzf</p>
+
+<p><b>The question:</b> an agent matches 300 invoices a day to POs at ~94% accuracy. How do you find the ~18 likely
+errors without checking all 300, and how do you test if the next version reaches 99%?</p>
+
+<p>I didn't want to just describe it, so I built a small test bench. All data is synthetic (made up), so no real
+company data. Each fake invoice knows its true PO, which means I can actually measure things instead of guessing.</p>
+
+<h2>1. Test data</h2>
+<p>A generator makes "days" of 300 invoices and ~420 open POs. I added the messy stuff I'd expect in real
+invoices: vendor names written differently, missing or mistyped PO numbers, partial shipments, rounding,
+price rises, late invoices, and suppliers that send the same order every month.</p>
+<p>I tuned on days 1&ndash;7 and kept 10 other days (3,000 invoices) for the results below.
+The current matcher (v1) gets <b>92.6%</b> right there, about <b>22 wrong a day</b>.
+Close enough to the 94% in the question.</p>
+
+<h2>2. Make every match show its evidence</h2>
+<p>Each match returns the PO it chose plus the fields it compared. Here's a real miss from held-out day 101:</p>
+<pre>invoice INV-101-123   vendor "Kestrel Log."   PO ref PO-111738 (typo)
+        trays x 825   amount 81,694.11   date 2026-11-29
+
+v1 chose PO-111738   Silverline Electricals, trays x 74 @ 83.09, 2026-10-03
+correct  PO-111728   Kestrel Logistics, trays x 825 @ 95.26, 2026-11-17</pre>
+<p>The typo turned the right PO number into another PO that really exists, so v1 trusted it. But almost nothing
+else agrees with the invoice. The checks below caught it: <code>vendor_mismatch, unit_price_off, qty_over_po, date_out_of_window, duplicate_po</code>, risk 10.</p>
+
+<h2>3. Flag risky matches without a human</h2>
+<p>Each check compares the chosen PO against the invoice. None of them need the right answer. Weights:</p>
+<pre>  vendor_mismatch      3
+  item_mismatch        2
+  unit_price_off       2
+  qty_over_po          2
+  date_out_of_window   1.5
+  ref_conflict         2
+  duplicate_po         1.5
+  close_runner_up      1
+  second_opinion       1.5</pre>
+<p><code>second_opinion</code> is a second, much simpler matcher (same supplier + item + unit price + date window).
+If it's sure about a different PO, that's suspicious.</p>
+<p>Anything with risk &ge; 3 goes to a person, with the reasons. On the tuning days thresholds 3 and 4
+both caught everything and 5 started missing, so I went with 3 to keep a bit of margin.</p>
+
+<h2>4. Result</h2>
+<p>On the held-out days: <b>25.9 flagged per day</b> out of 300, and those include
+<b>219 of the 222</b> wrong matches (98.6%). So a reviewer looks at ~26 invoices instead of 300.</p>
+<p>I also spot-check 20 random <i>unflagged</i> invoices a day, to see what the checks miss.
+Here that found 0 errors in 200, but see the limits at the bottom.</p>
+<p>Threshold trade-off (flags per day vs errors caught) is in the terminal output at the end.</p>
+
+<h2>5. Testing whether v2 reaches 99%</h2>
+<p>v2 fixes what I saw in v1's misses: normalised vendor names, near-miss PO numbers, unit price for partial
+shipments, a date window for monthly repeat orders, and one invoice per PO per day.</p>
+<p>Same 3,000 held-out invoices, old vs new. v2 gets <b>99.73%</b>, 95% interval
+99.47%&ndash;99.86%. My rule for "reaches 99%":</p>
+<ul>
+<li>the <i>lower</i> end of the interval has to be &ge; 99%, not just the average (99.47%, ok)</li>
+<li>no type of invoice gets worse than in v1 (ok)</li>
+<li>the gain isn't luck: v2 fixed 217 and broke 3 (McNemar p = 2e-60)</li>
+</ul>
+<p>Sample size matters. 99% only allows 3 errors a day. Even with zero errors you need ~300 labelled invoices
+just to claim 99% (rule of three), and a few thousand once there are some errors.</p>
+<pre>  slice              n        v1        v2
+  clean            594    100.0%    100.0%
+  late             153     92.8%     98.7%
+  partial          308     56.2%     99.7%
+  price_change     151     82.1%     98.0%
+  recurring       1308     92.9%     99.5%
+  ref_missing     1028     88.3%     99.6%
+  ref_typo         341     70.1%     98.8%
+  rounding         612     90.5%     99.2%</pre>
+
+<h2>6. Running it</h2>
+<p>Python standard library only. Exit code 1 if the gate fails, so it can run in CI on every change.</p>
+<pre>$ python -m triage.evaluate
+Held-out set: 10 days x 300 = 3000 labelled invoices (synthetic)
+
+v1: accuracy 92.60%  95% CI 91.61%-93.48%  (0.42 ms/invoice)
+    wrong/day 22.2  flagged/day 25.9  caught 219/222 (99%)  audit of unflagged: 0 errors in 200
+v2: accuracy 99.73%  95% CI 99.47%-99.86%  (0.30 ms/invoice)
+    wrong/day 0.8  flagged/day 2.6  caught 7/8 (88%)  audit of unflagged: 0 errors in 200
+
+Threshold sweep (v1): flags per day vs share of errors caught
+    risk &gt;= 1.0  -&gt;  81.9 flagged/day, recall 100%
+    risk &gt;= 1.5  -&gt;  65.2 flagged/day, recall 100%
+    risk &gt;= 2.0  -&gt;  41.8 flagged/day, recall 100%
+    risk &gt;= 3.0  -&gt;  25.9 flagged/day, recall 99%
+    risk &gt;= 4.0  -&gt;  22.4 flagged/day, recall 98%
+    risk &gt;= 5.0  -&gt;  21.5 flagged/day, recall 96%
+
+Release gate for v2:
+    95% lower bound 99.47% &gt;= 99%: True
+    no slice worse than v1: True 
+    McNemar: v2 fixed 217, broke 3, p = 2.1e-60
+    RESULT: PASS
+</pre>
+
+<h2>Limits</h2>
+<ul>
+<li>The data is synthetic, and I wrote both the data and the checks, so the checks look better than they would on real invoices. The random audit is there to measure that on real data.</li>
+<li>The matchers are rule-based stand-ins, not an LLM. The flagging and the test don't care how a match is made, so an LLM agent with structured output would plug in the same way.</li>
+<li>With real data, the next step is to turn every reviewed miss into a labelled test case, and track latency and cost per invoice for each version.</li>
+</ul>
+</main></body></html>

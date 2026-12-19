@@ -1,0 +1,20 @@
+Held-out set: 10 days x 300 = 3000 labelled invoices (synthetic)
+
+v1: accuracy 92.60%  95% CI 91.61%-93.48%  (0.42 ms/invoice)
+    wrong/day 22.2  flagged/day 25.9  caught 219/222 (99%)  audit of unflagged: 0 errors in 200
+v2: accuracy 99.73%  95% CI 99.47%-99.86%  (0.30 ms/invoice)
+    wrong/day 0.8  flagged/day 2.6  caught 7/8 (88%)  audit of unflagged: 0 errors in 200
+
+Threshold sweep (v1): flags per day vs share of errors caught
+    risk >= 1.0  ->  81.9 flagged/day, recall 100%
+    risk >= 1.5  ->  65.2 flagged/day, recall 100%
+    risk >= 2.0  ->  41.8 flagged/day, recall 100%
+    risk >= 3.0  ->  25.9 flagged/day, recall 99%
+    risk >= 4.0  ->  22.4 flagged/day, recall 98%
+    risk >= 5.0  ->  21.5 flagged/day, recall 96%
+
+Release gate for v2:
+    95% lower bound 99.47% >= 99%: True
+    no slice worse than v1: True 
+    McNemar: v2 fixed 217, broke 3, p = 2.1e-60
+    RESULT: PASS
